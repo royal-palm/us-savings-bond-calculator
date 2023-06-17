@@ -40,8 +40,7 @@ def submit_bond(printheader, redemption_date, serial_number, series, denom, issu
     return table_contents
 
 if not sys.argv[1]:
-    print(
-        "Error: Provide a CSV containing tuples of (series, denomination, bond issue date) where issue date is in 'MMYYYY' format")
+    print("Error: Provide a CSV file")
     sys.exit(1)
 
 input_filepath = sys.argv[1]
