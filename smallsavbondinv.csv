@@ -1,3 +1,4 @@
-Serial #,Series,Denom,IssueDate,NextAccrual,FinalMaturity,IssuePrice,Interest,InterestRate,Value,Note, 
-NA,I,100,06/2023,,,,,,,,
-NA,EE,100,05/1994,,,,,,,,
+Serial #,Series,Denom,IssueDate,NextAccrual,FinalMaturity,IssuePrice,Interest,InterestRate,Value,Note,
+SERIAL_NUM3,I,100,05/2023,,,,,,,,
+SERIAL_NUM1,EE,100,07/1993,,,,,,,,
+SERIAL_NUM2,EE,100,06/1993,,,,,,,,
