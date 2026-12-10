@@ -5,6 +5,8 @@ import sys
 from datetime import date
 from html.entities import name2codepoint
 from html.parser import HTMLParser
+import datetime
+from dateutil.relativedelta import relativedelta
 
 import requests
 
@@ -71,6 +73,7 @@ class MyHTMLParser(HTMLParser):
 
 
 class SavingsBondCalculator:
+    ytd_interest_sum = 0.0
 
     @staticmethod
     def submit_bond_totals(current_date, serial_number_list, issue_date_list, series_list,
@@ -78,7 +81,7 @@ class SavingsBondCalculator:
                            value_list, interest_rate_list, next_accrual_date_list, maturity_date_list,
                            note_list):
         label_list = ["SerialNumList", "SeriesList", "DenominationList", "IssueDateList", "NextAccrualDateList",
-                      "MaturityDateList", "IssuePriceList", "InterestList", "InterestRateList", "ValueList", "NoteList"]
+                      "MaturityDateList", "IssuePriceList", "InterestList", "YTDInterestList", "InterestRateList", "ValueList", "NoteList"]
         payload = {"RedemptionDate": current_date,
                    "btnUpdate.x": "GO TO SAVINGS BOND CALCULATOR",
                    "SerialNumList": ''.join(serial_number_list),
@@ -134,15 +137,25 @@ class SavingsBondCalculator:
         for i in range(0, num_bonds):
             rownew.append([])
             for j in label_list:
-                if j == "IssueDateList" or j == "NextAccrualDateList" or j == "MaturityDateList":
+                if j == "YTDInterestList" :
+                    SavingsBondCalculator.ytd_interest_sum += float(keyvalue[j][i])
+                elif j == "InterestRateList" and float(keyvalue[j][i]) < 0: # see negative rates on matured bonds
+                    rownew[i].append('0')
+                elif j == "IssueDateList" or j == "NextAccrualDateList" or j == "MaturityDateList":
                     # these lists contain dates that are the number of months since 4/1941 and need to be converted to MM/YYYY
                     months_from_4_1941 = int(keyvalue[j][i])
                     if j == "NextAccrualDateList":
                         if months_from_4_1941 == -1:
                             months_from_4_1941 = int(keyvalue["MaturityDateList"][i])
-                    year = int(1941 + (months_from_4_1941 + 4) / 12)
-                    month = (months_from_4_1941 + 4) % 12
-                    mmyyyy = '{:02d}/{:04d}'.format(month, year)
+                    #epoch for US Savings bonds is May 1 1941 (e.g. Dec 2022 is 980 months)
+                    end_date = datetime.date(1941, 4, 30) + relativedelta(months=months_from_4_1941)
+                    # could also do this:
+                    # years_from_4_1941 = int (months_from_4_1941/12)
+                    # months = months_from_4_1941 - years_from_4_1941*12
+                    # month = (4 + months -1) % 12 + 1
+                    # year = 1941 + years_from_4_1941
+                    #mmyyyy = '{:02d}/{:04d}'.format(month, year)
+                    mmyyyy = '{:02d}/{:04d}'.format(end_date.month, end_date.year)
                     rownew[i].append(mmyyyy)
                 else:
                     rownew[i].append(keyvalue[j][i])
@@ -190,8 +203,7 @@ class SavingsBondCalculator:
         with open(output_filename, "w") as fp:
             csv_writer = csv.writer(fp)
             row_number = 0
-            header_row = [
-                "Serial #,Series,Denom,IssueDate,NextAccrual,FinalMaturity,IssuePrice,Interest,InterestRate,Value,Note"]
+            header_row = ["Serial #","Series","Denom","IssueDate","NextAccrual","FinalMaturity","IssuePrice","Interest","InterestRate","Value","Note"]
             csv_writer.writerow(header_row)
             for row in lines:
                 stripped_row = []
@@ -241,6 +253,7 @@ def main():
     print("Issue Price Total: ${:.2f}".format(issue_price_sum))
     print("Interest Total: ${:.2f}".format(interest_sum))
     print("Value Total: ${:.2f}".format(value_sum))
+    print("YTD Interest: ${:.2f}".format(SavingsBondCalculator.ytd_interest_sum))
 
     print("Wrote csv file {} with data".format(output_filename))
 
